@@ -88,15 +88,19 @@ vi.mock('@/components/ui/use-toast', () => {
 });
 
 // Mock @tanstack/react-query
-vi.mock('@tanstack/react-query', () => ({
-  useQueryClient: vi.fn(() => ({
-    invalidateQueries: vi.fn(),
-  })),
-  useQuery: vi.fn(() => ({
-    data: undefined,
-    isLoading: false,
-    error: null,
-  })),
-}));
+vi.mock('@tanstack/react-query', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    useQueryClient: vi.fn(() => ({
+      invalidateQueries: vi.fn(),
+    })),
+    useQuery: vi.fn(() => ({
+      data: undefined,
+      isLoading: false,
+      error: null,
+    })),
+  };
+});
 
 console.log('Test setup file (src/tests/setupTests.ts) loaded.');
