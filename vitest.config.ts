@@ -12,7 +12,7 @@ export default defineConfig({
       '**/supabase/**'
     ],
     setupFiles: ['./src/tests/setupTests.ts'], // Added setup file
-    types: ['vitest/globals', '@testing-library/jest-dom'], // Added vitest/globals for vi namespace
+    types: ['vitest/globals', '@testing-library/jest-dom/vitest'], // Added vitest/globals for vi namespace
   },
   resolve: {
     alias: {
