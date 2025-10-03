@@ -19,13 +19,11 @@ import NotFound from "./pages/NotFound";
 const queryClient = new QueryClient();
 
 const App = () => {
-  const { enabled, loading } = useFlightSearchV2Flag();
-
   useEffect(() => {
-    if (!loading && enabled) {
-      console.log('🔧 v2 flag ON');
+    if (useFlightSearchV2Flag()) {
+      console.info('🔧 FS-V2 flag ON');
     }
-  }, [enabled, loading]);
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

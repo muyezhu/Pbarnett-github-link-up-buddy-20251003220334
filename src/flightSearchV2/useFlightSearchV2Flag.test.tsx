@@ -1,124 +1,148 @@
 import React, { useEffect } from 'react';
-import { renderHook, render, waitFor } from '@testing-library/react';
-import { type Mock, vi, describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { render, waitFor } from '@testing-library/react';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { useFlightSearchV2Flag } from './useFlightSearchV2Flag';
-import { supabase } from '@/integrations/supabase/client';
 
-// singleMock needs to be accessible in tests to set its return value.
-const singleMock = vi.fn();
-
-vi.mock('@/integrations/supabase/client', () => {
-  // These are defined inside the factory, so they are initialized when the factory runs.
-  const eqMockFactory = vi.fn(() => ({ single: singleMock }));
-  const selectMockFactory = vi.fn(() => ({ eq: eqMockFactory }));
-  const fromMockFactory = vi.fn(() => ({ select: selectMockFactory }));
-  return {
-    supabase: {
-      from: fromMockFactory,
-    },
-  };
-});
-
-// Mock console.log
-const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-// Mock console.warn
-const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-// Mock console.error
-const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
+// Mock console.info
+const consoleInfoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
 
 // Test component to simulate App.tsx usage
-const TestAppConsumer = () => {
-  const { enabled, loading } = useFlightSearchV2Flag();
+const TestAppComponent = () => {
   useEffect(() => {
-    if (!loading && enabled) {
-      console.log('🔧 v2 flag ON');
+    if (useFlightSearchV2Flag()) {
+      console.info('🔧 FS-V2 flag ON');
     }
-  }, [enabled, loading]);
-  return null; // No UI needed for this test
+  }, []);
+  return null;
 };
 
 describe('useFlightSearchV2Flag', () => {
+  const originalEnv = import.meta.env.VITE_FLAG_FS_V2;
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  afterAll(() => {
-    // Restore original console functions
-    consoleLogSpy.mockRestore();
-    consoleWarnSpy.mockRestore();
-    consoleErrorSpy.mockRestore();
+  afterEach(() => {
+    // Restore original env value
+    import.meta.env.VITE_FLAG_FS_V2 = originalEnv;
+    consoleInfoSpy.mockClear();
   });
 
-  it('should return enabled as true when the flag is true in Supabase', async () => {
-    (singleMock as Mock).mockResolvedValueOnce({ data: { enabled: true }, error: null });
-    const { result } = renderHook(() => useFlightSearchV2Flag());
-    await waitFor(() => !result.current.loading);
-    expect(result.current.enabled).toBe(true);
-    // Check if the mocks from the factory were called
-    expect(supabase.from).toHaveBeenCalledWith('feature_flags');
-    // To check deeper calls, we'd need to expose selectMockFactory and eqMockFactory
-    // or trust the chain leads to singleMock being called.
-    // For now, let's assume singleMock being called is sufficient if from was called.
-    // We can verify singleMock was called if needed, but the current structure
-    // makes it hard to assert on selectMockFactory and eqMockFactory directly.
+  describe('Environment variable parsing', () => {
+    it('should return true when VITE_FLAG_FS_V2 is boolean true', () => {
+      import.meta.env.VITE_FLAG_FS_V2 = true;
+      expect(useFlightSearchV2Flag()).toBe(true);
+    });
+
+    it('should return false when VITE_FLAG_FS_V2 is boolean false', () => {
+      import.meta.env.VITE_FLAG_FS_V2 = false;
+      expect(useFlightSearchV2Flag()).toBe(false);
+    });
+
+    it('should return true when VITE_FLAG_FS_V2 is string "true"', () => {
+      import.meta.env.VITE_FLAG_FS_V2 = 'true';
+      expect(useFlightSearchV2Flag()).toBe(true);
+    });
+
+    it('should return true when VITE_FLAG_FS_V2 is string "TRUE" (case insensitive)', () => {
+      import.meta.env.VITE_FLAG_FS_V2 = 'TRUE';
+      expect(useFlightSearchV2Flag()).toBe(true);
+    });
+
+    it('should return true when VITE_FLAG_FS_V2 is string "1"', () => {
+      import.meta.env.VITE_FLAG_FS_V2 = '1';
+      expect(useFlightSearchV2Flag()).toBe(true);
+    });
+
+    it('should return true when VITE_FLAG_FS_V2 is string "yes"', () => {
+      import.meta.env.VITE_FLAG_FS_V2 = 'yes';
+      expect(useFlightSearchV2Flag()).toBe(true);
+    });
+
+    it('should return true when VITE_FLAG_FS_V2 is string "on"', () => {
+      import.meta.env.VITE_FLAG_FS_V2 = 'on';
+      expect(useFlightSearchV2Flag()).toBe(true);
+    });
+
+    it('should return false when VITE_FLAG_FS_V2 is string "false"', () => {
+      import.meta.env.VITE_FLAG_FS_V2 = 'false';
+      expect(useFlightSearchV2Flag()).toBe(false);
+    });
+
+    it('should return false when VITE_FLAG_FS_V2 is string "0"', () => {
+      import.meta.env.VITE_FLAG_FS_V2 = '0';
+      expect(useFlightSearchV2Flag()).toBe(false);
+    });
+
+    it('should return false when VITE_FLAG_FS_V2 is undefined', () => {
+      import.meta.env.VITE_FLAG_FS_V2 = undefined;
+      expect(useFlightSearchV2Flag()).toBe(false);
+    });
+
+    it('should return false when VITE_FLAG_FS_V2 is null', () => {
+      import.meta.env.VITE_FLAG_FS_V2 = null;
+      expect(useFlightSearchV2Flag()).toBe(false);
+    });
+
+    it('should return false when VITE_FLAG_FS_V2 is an empty string', () => {
+      import.meta.env.VITE_FLAG_FS_V2 = '';
+      expect(useFlightSearchV2Flag()).toBe(false);
+    });
+
+    it('should handle whitespace in string values', () => {
+      import.meta.env.VITE_FLAG_FS_V2 = '  true  ';
+      expect(useFlightSearchV2Flag()).toBe(true);
+    });
   });
 
-  it('should return enabled as false when the flag is false in Supabase', async () => {
-    (singleMock as Mock).mockResolvedValueOnce({ data: { enabled: false }, error: null });
-    const { result } = renderHook(() => useFlightSearchV2Flag());
-    await waitFor(() => !result.current.loading);
-    expect(result.current.enabled).toBe(false);
-  });
-
-  it('should return enabled as false and log warning when the flag is not found', async () => {
-    (singleMock as Mock).mockResolvedValueOnce({ data: null, error: { message: 'Not found' } });
-    const { result } = renderHook(() => useFlightSearchV2Flag());
-    await waitFor(() => !result.current.loading);
-    expect(result.current.enabled).toBe(false);
-    expect(consoleWarnSpy).toHaveBeenCalledWith(
-      "Feature flag 'flight_search_v2_enabled' not found, using default value: false"
-    );
-  });
-
-  it('should return enabled as false and log error when Supabase call fails', async () => {
-    const MOCK_ERROR = new Error('Supabase error');
-    (singleMock as Mock).mockRejectedValueOnce(MOCK_ERROR);
-    const { result } = renderHook(() => useFlightSearchV2Flag());
-    await waitFor(() => !result.current.loading);
-    expect(result.current.enabled).toBe(false);
-    expect(consoleErrorSpy).toHaveBeenCalledWith(
-      "Error fetching feature flag 'flight_search_v2_enabled':", MOCK_ERROR
-    );
-  });
-
-  describe('App.tsx integration simulation', () => {
-    it('should call console.log with "🔧 v2 flag ON" when flag is true', async () => {
-      (singleMock as Mock).mockResolvedValueOnce({ data: { enabled: true }, error: null });
-      render(<TestAppConsumer />);
+  describe('App.tsx console.info integration', () => {
+    it('should log "🔧 FS-V2 flag ON" when flag is true', async () => {
+      import.meta.env.VITE_FLAG_FS_V2 = true;
+      render(<TestAppComponent />);
+      
       await waitFor(() => {
-        expect(consoleLogSpy).toHaveBeenCalledWith('🔧 v2 flag ON');
+        expect(consoleInfoSpy).toHaveBeenCalledWith('🔧 FS-V2 flag ON');
+      });
+      expect(consoleInfoSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should NOT log when flag is false', async () => {
+      import.meta.env.VITE_FLAG_FS_V2 = false;
+      render(<TestAppComponent />);
+      
+      // Wait a bit to ensure useEffect has run
+      await waitFor(() => {
+        expect(consoleInfoSpy).not.toHaveBeenCalled();
       });
     });
 
-    it('should not call console.log when flag is false', async () => {
-      (singleMock as Mock).mockResolvedValueOnce({ data: { enabled: false }, error: null });
-      render(<TestAppConsumer />);
-      await waitFor(() => { // Ensure hook finishes loading
-         // We need to ensure the effect has a chance to run or not run.
-         // A small delay or checking loading state might be needed if there are race conditions.
+    it('should log when flag is string "true"', async () => {
+      import.meta.env.VITE_FLAG_FS_V2 = 'true';
+      render(<TestAppComponent />);
+      
+      await waitFor(() => {
+        expect(consoleInfoSpy).toHaveBeenCalledWith('🔧 FS-V2 flag ON');
       });
-      // Ensure console.log was not called after state settles
-      expect(consoleLogSpy).not.toHaveBeenCalledWith('🔧 v2 flag ON');
+      expect(consoleInfoSpy).toHaveBeenCalledTimes(1);
     });
 
-     it('should not call console.log when flag fetch errors', async () => {
-      (singleMock as Mock).mockRejectedValueOnce(new Error('Supabase error'));
-      render(<TestAppConsumer />);
+    it('should NOT log when flag is undefined', async () => {
+      import.meta.env.VITE_FLAG_FS_V2 = undefined;
+      render(<TestAppComponent />);
+      
       await waitFor(() => {
-        // Wait for loading to complete, hook should set enabled to false
+        expect(consoleInfoSpy).not.toHaveBeenCalled();
       });
-      expect(consoleLogSpy).not.toHaveBeenCalledWith('🔧 v2 flag ON');
+    });
+
+    it('should NOT log when flag is string "false"', async () => {
+      import.meta.env.VITE_FLAG_FS_V2 = 'false';
+      render(<TestAppComponent />);
+      
+      await waitFor(() => {
+        expect(consoleInfoSpy).not.toHaveBeenCalled();
+      });
     });
   });
 });
