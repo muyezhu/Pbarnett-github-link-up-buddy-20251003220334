@@ -88,15 +88,43 @@ vi.mock('@/components/ui/use-toast', () => {
 });
 
 // Mock @tanstack/react-query
-vi.mock('@tanstack/react-query', () => ({
-  useQueryClient: vi.fn(() => ({
-    invalidateQueries: vi.fn(),
-  })),
-  useQuery: vi.fn(() => ({
-    data: undefined,
-    isLoading: false,
-    error: null,
-  })),
-}));
+vi.mock('@tanstack/react-query', async () => {
+  const actual = await vi.importActual('@tanstack/react-query');
+  return {
+    ...actual,
+    useQueryClient: vi.fn(() => ({
+      invalidateQueries: vi.fn(),
+    })),
+    useQuery: vi.fn(() => ({
+      data: undefined,
+      isLoading: false,
+      error: null,
+    })),
+    QueryClient: vi.fn(() => ({
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      isFetching: vi.fn(),
+      isMutating: vi.fn(),
+      getQueryData: vi.fn(),
+      getQueriesData: vi.fn(),
+      setQueryData: vi.fn(),
+      getQueryState: vi.fn(),
+      setQueryState: vi.fn(),
+      invalidateQueries: vi.fn(),
+      refetchQueries: vi.fn(),
+      cancelQueries: vi.fn(),
+      removeQueries: vi.fn(),
+      resetQueries: vi.fn(),
+      clear: vi.fn(),
+      getQueryCache: vi.fn(),
+      getMutationCache: vi.fn(),
+      getDefaultOptions: vi.fn(),
+      setDefaultOptions: vi.fn(),
+      setLogger: vi.fn(),
+      subscribe: vi.fn(),
+    })),
+    QueryClientProvider: ({ children }) => children,
+  };
+});
 
 console.log('Test setup file (src/tests/setupTests.ts) loaded.');

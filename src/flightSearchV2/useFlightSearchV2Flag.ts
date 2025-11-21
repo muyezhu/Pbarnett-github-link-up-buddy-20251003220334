@@ -1,41 +1,21 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-
-export const useFlightSearchV2Flag = (): { enabled: boolean, loading: boolean } => {
-  const [enabled, setEnabled] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const flagName = 'flight_search_v2_enabled';
-
-  useEffect(() => {
-    const fetchFeatureFlag = async () => {
-      setLoading(true);
-      try {
-        const { data, error } = await supabase
-          .from('feature_flags')
-          .select('enabled')
-          .eq('name', flagName)
-          .single();
-
-        if (error) {
-          console.warn(`Feature flag '${flagName}' not found, using default value: false`);
-          setEnabled(false);
-        } else if (data) {
-          setEnabled(data.enabled);
-        } else {
-          // Handle case where data is null but no error (should ideally not happen with .single())
-          console.warn(`Feature flag '${flagName}' returned no data, using default value: false`);
-          setEnabled(false);
-        }
-      } catch (error) {
-        console.error(`Error fetching feature flag '${flagName}':`, error);
-        setEnabled(false);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchFeatureFlag();
-  }, []); // Empty dependency array to run only once on mount
-
-  return { enabled, loading };
+/**
+ * Hook to read the flight search v2 feature flag from environment variable
+ * @returns {boolean} true if VITE_FLAG_FS_V2 is enabled, false otherwise
+ */
+export const useFlightSearchV2Flag = (): boolean => {
+  // Read the environment variable and convert to boolean
+  // Treats "true", "1", "yes", "on" as true (case-insensitive)
+  // Everything else is false
+  const flagValue = import.meta.env.VITE_FLAG_FS_V2;
+  
+  if (typeof flagValue === 'boolean') {
+    return flagValue;
+  }
+  
+  if (typeof flagValue === 'string') {
+    const normalizedValue = flagValue.toLowerCase().trim();
+    return ['true', '1', 'yes', 'on'].includes(normalizedValue);
+  }
+  
+  return false;
 };
